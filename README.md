@@ -34,7 +34,7 @@ Open http://localhost:3000 and click Sign in: `DEV_USER=dev` stands in for Authe
 
 ## Deploy
 
-Same as timeoff: push to `main` → GitHub Actions builds `ghcr.io/drakebridgewater/shared` → Dockhand Git stack on `deploy/docker-compose.yml` (variables in `deploy/.env.example`). Set the `DOCKHAND_WEBHOOK_URL` repo secret to redeploy automatically.
+Same as timeoff: push to `main` → GitHub Actions builds `ghcr.io/drakebridgewater/shared` → Dockhand Git stack on `deploy/docker-compose.yml` (variables in `deploy/.env.example`). The `deploy` job then calls the `DOCKHAND_WEBHOOK_URL` repo secret (`https://docker.bridgewater.digital/api/git/stacks/<id>/webhook?secret=<secret>`, a GET) and Dockhand pulls the new image and recreates the container. The stack has "re-pull images" and "force redeploy" on, because Dockhand otherwise skips commits that leave `deploy/` unchanged.
 
 Data is in `/mnt/user/appdata/shared`: `items.json` (all metadata, notes and todos), `files/` (uploads) and `secret` (cookie signing key). Back up the folder.
 
@@ -42,7 +42,7 @@ Data is in `/mnt/user/appdata/shared`: `items.json` (all metadata, notes and tod
 |---|---|---|
 | `MAX_UPLOAD_MB` | 2048 | per file |
 | `SESSION_DAYS` | 30 | |
-| `AUTH_URL` | https://auth.bridgewater.digital | Sign out goes to its `/logout` |
+| `AUTH_URL` | https://authelia.bridgewater.digital | Sign out goes to its `/logout` |
 | `TRUST_USER_HEADER` | true | false if Authelia is not in front of `/auth/login` |
 | `PUBLIC_MIDDLEWARE` | `crowdsec@file,default-no-auth@file` | |
 | `AUTHELIA_MIDDLEWARE` | `default-secure@file` | |

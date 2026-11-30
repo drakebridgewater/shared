@@ -69,4 +69,7 @@ jobs:
             echo "DOCKHAND_WEBHOOK_URL is not set; skipping redeploy."
             exit 0
           fi
-          curl --fail --silent --show-error --max-time 30 -X POST "$WEBHOOK_URL"
+          # DOCKHAND_WEBHOOK_URL is https://docker.bridgewater.digital/api/git/stacks/<id>/webhook?secret=<secret>.
+          # Dockhand checks ?secret= only on GET (a POST must carry a GitHub HMAC signature),
+          # and answers once the redeploy has finished, so allow it a few minutes.
+          curl --fail --silent --show-error --max-time 300 "$WEBHOOK_URL"

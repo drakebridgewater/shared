@@ -22,7 +22,7 @@ services:
     environment:
       TZ: ${TZ:-America/Los_Angeles}
       TRUST_USER_HEADER: ${TRUST_USER_HEADER:-true}
-      AUTH_URL: ${AUTH_URL:-https://auth.bridgewater.digital}
+      AUTH_URL: ${AUTH_URL:-https://authelia.bridgewater.digital}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-2048}
     volumes:
       - ${APPDATA:-/mnt/user/appdata/shared}:/data   # items.json, secret, files/
