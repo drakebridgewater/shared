@@ -1,0 +1,61 @@
+# Shared on Unraid, behind Traefik.
+# https://shared.bridgewater.digital
+#
+# Two routers on one host:
+#   shared-login  /auth/login only, behind Authelia. Authelia sets Remote-User,
+#                 the app turns it into its own 30-day session cookie.
+#   shared        everything else, public, so people you send a link to can
+#                 open it without an account. The app checks sharing per item
+#                 and ignores Remote-User on these routes.
+#
+# Point a Dockhand Git stack at this file. GitHub Actions builds the image and
+# publishes it to GHCR. Set variables from deploy/.env.example.
+
+name: shared
+
+services:
+  shared:
+    container_name: shared
+    image: ghcr.io/${GITHUB_OWNER:-drakebridgewater}/shared:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    user: "${PUID:-99}:${PGID:-100}"   # Unraid nobody:users
+    environment:
+      TZ: ${TZ:-America/Los_Angeles}
+      TRUST_USER_HEADER: ${TRUST_USER_HEADER:-true}
+      AUTH_URL: ${AUTH_URL:-https://auth.bridgewater.digital}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-2048}
+    volumes:
+      - ${APPDATA:-/mnt/user/appdata/shared}:/data   # items.json, secret, files/
+    networks:
+      - proxy
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-proxy}
+      traefik.http.services.shared.loadbalancer.server.port: "3000"
+
+      traefik.http.routers.shared.rule: Host(`${SITE_HOST:-shared.bridgewater.digital}`)
+      traefik.http.routers.shared.entrypoints: ${TRAEFIK_ENTRYPOINT:-https}
+      traefik.http.routers.shared.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-cloudflare}
+      traefik.http.routers.shared.middlewares: ${PUBLIC_MIDDLEWARE:-crowdsec@file,default-no-auth@file}
+      traefik.http.routers.shared.service: shared
+
+      traefik.http.routers.shared-login.rule: Host(`${SITE_HOST:-shared.bridgewater.digital}`) && Path(`/auth/login`)
+      traefik.http.routers.shared-login.priority: "1000"
+      traefik.http.routers.shared-login.entrypoints: ${TRAEFIK_ENTRYPOINT:-https}
+      traefik.http.routers.shared-login.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-cloudflare}
+      traefik.http.routers.shared-login.middlewares: ${AUTHELIA_MIDDLEWARE:-default-secure@file}
+      traefik.http.routers.shared-login.service: shared
+
+      homepage.group: ${HOMEPAGE_GROUP:-Family}
+      homepage.name: Shared
+      homepage.icon: mdi-share-variant
+      homepage.href: https://${SITE_HOST:-shared.bridgewater.digital}
+      homepage.description: Files, notes and todos to share
+
+      net.unraid.docker.managed: composeman
+      net.unraid.docker.webui: https://${SITE_HOST:-shared.bridgewater.digital}
+
+networks:
+  proxy:
+    name: ${TRAEFIK_NETWORK:-proxy}
+    external: true

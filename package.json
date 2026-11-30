@@ -1,0 +1,13 @@
+{
+  "name": "shared",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Share files, notes and todo lists by link. shared.bridgewater.digital",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "DEV_USER=dev SECURE_COOKIE=false node --watch server/index.js",
+    "check": "for f in server/*.js public/*.js; do node --check \"$f\" || exit 1; done"
+  }
+}
