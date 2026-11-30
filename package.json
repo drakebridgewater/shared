@@ -4,11 +4,17 @@
   "private": true,
   "description": "Share files, notes and todo lists by link. shared.bridgewater.digital",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server/index.js",
+    "predev": "bridgewater-copy",
     "dev": "DEV_USER=dev SECURE_COOKIE=false node --watch server/index.js",
-    "sync-brand": "sh scripts/sync-brand.sh",
-    "check": "for f in server/*.js public/js/*.js; do node --check \"$f\" || exit 1; done"
+    "check": "for f in server/*.js public/js/*.js; do node --check \"$f\" || exit 1; done",
+    "postinstall": "bridgewater-copy"
+  },
+  "devDependencies": {
+    "@drakebridgewater/style": "github:drakebridgewater/style.bridgewater#v2.1.0"
   }
 }
