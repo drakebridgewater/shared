@@ -1,4 +1,12 @@
-# No dependencies to install: the server uses only Node's standard library.
+# No runtime dependencies: the server uses only Node's standard library.
+
+# The style, installed from its release tag and copied into public/ as bridgewater.json says.
+# Only this stage installs anything; the runtime image below still has no dependencies.
+FROM node:24-alpine AS brand
+WORKDIR /app
+COPY package.json package-lock.json bridgewater.json ./
+RUN npm ci --no-audit --no-fund --ignore-scripts && npx bridgewater-copy
+
 FROM node:24-alpine
 ARG APP_VERSION=dev
 ENV NODE_ENV=production APP_VERSION=$APP_VERSION PORT=3000 HOST=0.0.0.0 DATA_DIR=/data NODE_NO_WARNINGS=1
@@ -6,6 +14,7 @@ WORKDIR /app
 COPY package.json ./
 COPY server ./server
 COPY public ./public
+COPY --from=brand /app/public ./public
 # Runs as any uid (Unraid uses 99:100); only /data must be writable.
 RUN mkdir -p /data && chmod 777 /data
 USER node
