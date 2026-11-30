@@ -1,6 +1,7 @@
 # No dependencies to install: the server uses only Node's standard library.
 FROM node:24-alpine
-ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0 DATA_DIR=/data NODE_NO_WARNINGS=1
+ARG APP_VERSION=dev
+ENV NODE_ENV=production APP_VERSION=$APP_VERSION PORT=3000 HOST=0.0.0.0 DATA_DIR=/data NODE_NO_WARNINGS=1
 WORKDIR /app
 COPY package.json ./
 COPY server ./server

@@ -6,6 +6,8 @@ https://shared.bridgewater.digital: share files, notes and todo lists by link.
 - **Notes**: auto-save as you type, dark mode, live updates when changed elsewhere.
 - **Todos**: add, check off, edit, clear done.
 
+The look comes from the Bridgewater brand (`../bridgewater-brand`), copied into `public/brand/` and the favicons by `npm run sync-brand`. `public/app.css` holds only what the brand does not cover, in tokens.
+
 Signing in (through Authelia) is needed to add things. Each item starts **Only me**. The owner picks who else gets in:
 
 | Item | Options |

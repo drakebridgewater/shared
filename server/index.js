@@ -23,6 +23,7 @@ const DEV_USER = process.env.DEV_USER || ''; // local testing only
 const AUTH_URL = process.env.AUTH_URL || '';
 const SESSION_DAYS = Number(process.env.SESSION_DAYS || 30);
 const SECURE_COOKIE = process.env.SECURE_COOKIE !== 'false';
+const APP_VERSION = process.env.APP_VERSION || 'dev';
 
 fs.mkdirSync(FILES, { recursive: true });
 
@@ -57,8 +58,8 @@ const newId = () => crypto.randomBytes(9).toString('base64url'); // 12 chars, un
 
 // ---------- sessions ----------
 const sign = (v) => crypto.createHmac('sha256', SECRET).update(v).digest('base64url');
-function makeSession(user) {
-  const v = Buffer.from(JSON.stringify({ u: user, e: Date.now() + SESSION_DAYS * 864e5 })).toString('base64url');
+function makeSession(user, name, email) {
+  const v = Buffer.from(JSON.stringify({ u: user, n: name, m: email, e: Date.now() + SESSION_DAYS * 864e5 })).toString('base64url');
   return `${v}.${sign(v)}`;
 }
 function readSession(req) {
@@ -69,8 +70,8 @@ function readSession(req) {
   const a = Buffer.from(sign(v)), b = Buffer.from(s);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   try {
-    const { u, e } = JSON.parse(Buffer.from(v, 'base64url').toString());
-    return e > Date.now() ? u : null;
+    const { u, n, m, e } = JSON.parse(Buffer.from(v, 'base64url').toString());
+    return e > Date.now() ? { user: u, name: n || u, email: m || '' } : null;
   } catch { return null; }
 }
 const cookie = (val, maxAge) =>
@@ -108,7 +109,7 @@ const MIME = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif',
   '.heic': 'image/heic', '.bmp': 'image/bmp', '.pdf': 'application/pdf', '.mp4': 'video/mp4', '.webm': 'video/webm',
   '.mov': 'video/quicktime', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4',
-  '.txt': 'text/plain', '.md': 'text/markdown', '.csv': 'text/csv', '.zip': 'application/zip',
+  '.txt': 'text/plain', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webmanifest': 'application/manifest+json', '.md': 'text/markdown', '.csv': 'text/csv', '.zip': 'application/zip',
 };
 const mimeOf = (name) => MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
 // Types the browser may render inline from the raw endpoint. Everything else
@@ -222,7 +223,8 @@ async function handleUpload(req, res, user) {
 async function route(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
-  const user = readSession(req);
+  const session = readSession(req);
+  const user = session ? session.user : null;
   const m = (re) => re.exec(p);
   let r;
 
@@ -230,16 +232,21 @@ async function route(req, res) {
 
   // Sign-in: Traefik puts Authelia in front of this one path.
   if (p === '/auth/login') {
-    const who = (TRUST_USER_HEADER && req.headers['remote-user']) || DEV_USER;
+    const fromAuthelia = TRUST_USER_HEADER && req.headers['remote-user'];
+    const who = fromAuthelia || DEV_USER;
     if (!who) return send(res, 401, 'Sign-in is not configured: no Remote-User header from Authelia.');
-    return send(res, 302, '', { Location: safeNext(url.searchParams.get('next')), 'Set-Cookie': cookie(makeSession(String(who).toLowerCase()), SESSION_DAYS * 86400) });
+    const name = (fromAuthelia && req.headers['remote-name']) || who;
+    const email = (fromAuthelia && req.headers['remote-email']) || '';
+    const sid = makeSession(String(who).toLowerCase(), String(name).slice(0, 100), String(email).slice(0, 200));
+    return send(res, 302, '', { Location: safeNext(url.searchParams.get('next')), 'Set-Cookie': cookie(sid, SESSION_DAYS * 86400) });
   }
   if (p === '/auth/logout') {
-    const to = AUTH_URL ? `${AUTH_URL.replace(/\/$/, '')}/logout` : '/';
+    const home = `https://${req.headers.host}/`;
+    const to = AUTH_URL ? `${AUTH_URL.replace(/\/$/, '')}/logout?rd=${encodeURIComponent(home)}` : '/';
     return send(res, 302, '', { Location: to, 'Set-Cookie': cookie('', 0) });
   }
 
-  if (p === '/api/me') return send(res, 200, { user, maxUploadMb: MAX_UPLOAD / 1048576 });
+  if (p === '/api/me') return send(res, 200, { user, name: session?.name || null, email: session?.email || null, version: APP_VERSION, maxUploadMb: MAX_UPLOAD / 1048576 });
 
   // Writes need a same-origin request (cookies are SameSite=Lax, this is belt and braces).
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -313,8 +320,10 @@ async function route(req, res) {
     return serveBlob(req, res, item, download);
   }
 
+  // The prompt links each path segment, so /s needs somewhere to go.
+  if (p === '/s' || p === '/s/') return send(res, 302, '', { Location: '/' });
   // Pages: one HTML shell; the client routes / and /s/:id.
-  if (req.method === 'GET' && (p === '/' || /^\/s\/[\w-]+$/.test(p))) {
+  if (req.method === 'GET' && (p === '/' || p === '/notes' || p === '/todos' || /^\/s\/[\w-]+$/.test(p))) {
     return serveStatic(res, path.join(PUBLIC, 'index.html'), SECURITY_HEADERS);
   }
   if (req.method === 'GET') {
