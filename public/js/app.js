@@ -187,7 +187,7 @@ function renderFiles(files) {
           stateLabel: ACCESS_WORD[f.access],
         })),
       })
-    : h("p", { class: "empty" }, "No files yet.");
+    : B.State({ title: "No files yet", message: "Drop files above, choose them or paste." });
   $("#view").replaceChildren(
     pageHead("Files", [mono(plural(files.length, "file")), shared ? ` · ${shared} shared` : null],
       [B.Button({ label: "Upload files", variant: "primary", onClick: () => input.click() })]),
@@ -267,7 +267,7 @@ function renderDocs(type, docs) {
           stateLabel: ACCESS_WORD[d.access],
         })),
       })
-    : h("p", { class: "empty" }, note ? "No notes yet." : "No todo lists yet.");
+    : B.State({ title: note ? "No notes yet" : "No todo lists yet", message: note ? "New note starts one." : "New list starts one." });
   $("#view").replaceChildren(
     pageHead(note ? "Notes" : "Todos", mono(note ? plural(docs.length, "note") : plural(docs.length, "list")),
       [B.Button({ label: note ? "New note" : "New list", variant: "primary", onClick: create })]),
@@ -591,7 +591,7 @@ function renderTodo(main, item, editable, saved) {
     const left = todos.filter((t) => !t.done).length;
     const done = todos.length - left;
     foot.replaceChildren(
-      todos.length ? h("span", { class: "hint" }, mono(`${left} left`)) : h("p", { class: "empty" }, "Nothing to do."),
+      todos.length ? h("span", { class: "hint" }, mono(`${left} left`)) : h("span", { class: "hint" }, "Nothing to do."),
       editable && done ? B.Button({ label: `Clear ${done} done`, variant: "quiet", size: "sm", onClick: () => change((l) => l.filter((x) => !x.done)) }) : null,
     );
   }

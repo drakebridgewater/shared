@@ -1,7 +1,6 @@
 /* Shared: only what the brand stylesheet does not already cover. Tokens only, no hex. */
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.empty { margin-top: var(--space-5); color: var(--comment); }
 .hint { font: var(--type-small); color: var(--comment); }
 
 /* ---------- landing ---------- */
