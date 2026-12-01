@@ -285,7 +285,7 @@ async function renderItem(id) {
   }
   const owner = item.role === "owner";
   const editable = owner || item.role === "edit";
-  const saved = h("span", { class: "saved" });
+  const saved = h("span");
 
   const setTitle = (t) => {
     item.title = t;
@@ -454,9 +454,10 @@ function poll(item, busy, apply) {
   return () => clearInterval(timer);
 }
 
+// Save feedback: done or failed is a shared Notice; in-between states are a quiet word.
 function setSaved(el, text, error = false) {
-  el.textContent = text;
-  if (error) el.dataset.state = "error"; else delete el.dataset.state;
+  const done = text === "saved" || text === "updated";
+  el.replaceChildren(error || done ? B.Notice({ role: error ? "err" : "ok", message: text }) : h("span", { class: "bw-comment" }, text));
 }
 
 /* ---------- note ---------- */

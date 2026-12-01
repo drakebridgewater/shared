@@ -3,8 +3,6 @@
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .empty { margin-top: var(--space-5); color: var(--comment); }
 .hint { font: var(--type-small); color: var(--comment); }
-.saved { font: var(--type-mono-small); color: var(--comment); }
-.saved[data-state="error"] { color: var(--red); }
 
 /* ---------- landing ---------- */
 .bw-hero p { max-width: var(--measure); color: var(--soft); margin: var(--space-3) 0 var(--space-6); }
