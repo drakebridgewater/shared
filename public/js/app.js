@@ -63,15 +63,8 @@ const ACCESS_WORD = { private: "private", view: "view link", download: "download
 const accessStatus = (access) => B.Status({ state: access === "private" ? "private" : "public", label: ACCESS_WORD[access] });
 
 /* ---------- toast ---------- */
-let toastTimer;
-function toast(msg, isError = false) {
-  const t = $("#toast");
-  t.textContent = msg;
-  if (isError) t.dataset.error = ""; else delete t.dataset.error;
-  t.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), isError ? 6000 : 2500);
-}
+// Errors stay until dismissed (the shared toast's err default).
+const toast = (message, isError = false) => B.toast({ message, role: isError ? "err" : "ok" });
 
 /* ---------- state and routing ---------- */
 const state = { me: { user: null }, labels: {} };
