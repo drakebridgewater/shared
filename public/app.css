@@ -19,11 +19,6 @@
 
 .uploads { list-style: none; margin: 0 0 var(--space-5); padding: 0; }
 .upload { padding: var(--space-3) 0; border-bottom: var(--hairline) solid var(--line); font: var(--type-small); }
-.upload__name { color: var(--ink); overflow-wrap: anywhere; }
-.upload__size { font: var(--type-mono-small); color: var(--comment); margin-left: var(--space-2); }
-.upload__bar { display: block; height: 4px; margin-top: var(--space-2); background: var(--line); border-radius: var(--radius-sm); overflow: hidden; }
-.upload__bar i { display: block; height: 100%; width: 0; background: var(--sig-bright); }
-.upload[data-error] .upload__name { color: var(--red); }
 
 /* Photo thumbnails in the file rows fill their tile instead of fitting inside it. */
 .bw-row .bw-tile--icon { background: var(--panel); }

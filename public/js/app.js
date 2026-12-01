@@ -221,16 +221,21 @@ function renderFiles(files) {
 }
 
 function uploadOne(file, list) {
-  const bar = h("i");
-  const name = h("span", { class: "upload__name" }, file.name);
-  const row = h("li", { class: "upload" }, name, h("span", { class: "upload__size" }, fmtSize(file.size)), h("span", { class: "upload__bar" }, bar));
+  // Slides until the browser reports how much is sent.
+  const bar = B.Progress({ label: file.name, text: fmtSize(file.size) });
+  const row = h("li", { class: "upload" }, bar);
   list.append(row);
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/upload");
     xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable) bar.style.width = `${(e.loaded / e.total) * 100}%`; };
-    const fail = (msg) => { row.dataset.error = ""; name.textContent = `${file.name}: ${msg}`; reject(new Error(msg)); };
+    let sent = {};
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      sent = { value: e.loaded, max: e.total };
+      bar.update({ ...sent, text: `${fmtSize(e.loaded)} / ${fmtSize(e.total)}` });
+    };
+    const fail = (msg) => { bar.update({ ...sent, failed: true, text: msg }); reject(new Error(msg)); };
     xhr.onload = () => {
       if (xhr.status === 201) { row.remove(); resolve(); return; }
       let msg = "not uploaded";
