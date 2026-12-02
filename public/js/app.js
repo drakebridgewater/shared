@@ -63,15 +63,8 @@ const ACCESS_WORD = { private: "private", view: "view link", download: "download
 const accessStatus = (access) => B.Status({ state: access === "private" ? "private" : "public", label: ACCESS_WORD[access] });
 
 /* ---------- toast ---------- */
-let toastTimer;
-function toast(msg, isError = false) {
-  const t = $("#toast");
-  t.textContent = msg;
-  if (isError) t.dataset.error = ""; else delete t.dataset.error;
-  t.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.hidden = true), isError ? 6000 : 2500);
-}
+// Errors stay until dismissed (the shared toast's err default).
+const toast = (message, isError = false) => B.toast({ message, role: isError ? "err" : "ok" });
 
 /* ---------- state and routing ---------- */
 const state = { me: { user: null }, labels: {} };
@@ -194,7 +187,7 @@ function renderFiles(files) {
           stateLabel: ACCESS_WORD[f.access],
         })),
       })
-    : h("p", { class: "empty" }, "No files yet.");
+    : B.State({ title: "No files yet", message: "Drop files above, choose them or paste." });
   $("#view").replaceChildren(
     pageHead("Files", [mono(plural(files.length, "file")), shared ? ` · ${shared} shared` : null],
       [B.Button({ label: "Upload files", variant: "primary", onClick: () => input.click() })]),
@@ -228,16 +221,21 @@ function renderFiles(files) {
 }
 
 function uploadOne(file, list) {
-  const bar = h("i");
-  const name = h("span", { class: "upload__name" }, file.name);
-  const row = h("li", { class: "upload" }, name, h("span", { class: "upload__size" }, fmtSize(file.size)), h("span", { class: "upload__bar" }, bar));
+  // Slides until the browser reports how much is sent.
+  const bar = B.Progress({ label: file.name, text: fmtSize(file.size) });
+  const row = h("li", { class: "upload" }, bar);
   list.append(row);
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/upload");
     xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable) bar.style.width = `${(e.loaded / e.total) * 100}%`; };
-    const fail = (msg) => { row.dataset.error = ""; name.textContent = `${file.name}: ${msg}`; reject(new Error(msg)); };
+    let sent = {};
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      sent = { value: e.loaded, max: e.total };
+      bar.update({ ...sent, text: `${fmtSize(e.loaded)} / ${fmtSize(e.total)}` });
+    };
+    const fail = (msg) => { bar.update({ ...sent, failed: true, text: msg }); reject(new Error(msg)); };
     xhr.onload = () => {
       if (xhr.status === 201) { row.remove(); resolve(); return; }
       let msg = "not uploaded";
@@ -269,7 +267,7 @@ function renderDocs(type, docs) {
           stateLabel: ACCESS_WORD[d.access],
         })),
       })
-    : h("p", { class: "empty" }, note ? "No notes yet." : "No todo lists yet.");
+    : B.State({ title: note ? "No notes yet" : "No todo lists yet", message: note ? "New note starts one." : "New list starts one." });
   $("#view").replaceChildren(
     pageHead(note ? "Notes" : "Todos", mono(note ? plural(docs.length, "note") : plural(docs.length, "list")),
       [B.Button({ label: note ? "New note" : "New list", variant: "primary", onClick: create })]),
@@ -292,7 +290,7 @@ async function renderItem(id) {
   }
   const owner = item.role === "owner";
   const editable = owner || item.role === "edit";
-  const saved = h("span", { class: "saved" });
+  const saved = h("span");
 
   const setTitle = (t) => {
     item.title = t;
@@ -461,9 +459,10 @@ function poll(item, busy, apply) {
   return () => clearInterval(timer);
 }
 
+// Save feedback: done or failed is a shared Notice; in-between states are a quiet word.
 function setSaved(el, text, error = false) {
-  el.textContent = text;
-  if (error) el.dataset.state = "error"; else delete el.dataset.state;
+  const done = text === "saved" || text === "updated";
+  el.replaceChildren(error || done ? B.Notice({ role: error ? "err" : "ok", message: text }) : h("span", { class: "bw-comment" }, text));
 }
 
 /* ---------- note ---------- */
@@ -592,7 +591,7 @@ function renderTodo(main, item, editable, saved) {
     const left = todos.filter((t) => !t.done).length;
     const done = todos.length - left;
     foot.replaceChildren(
-      todos.length ? h("span", { class: "hint" }, mono(`${left} left`)) : h("p", { class: "empty" }, "Nothing to do."),
+      todos.length ? h("span", { class: "hint" }, mono(`${left} left`)) : h("span", { class: "hint" }, "Nothing to do."),
       editable && done ? B.Button({ label: `Clear ${done} done`, variant: "quiet", size: "sm", onClick: () => change((l) => l.filter((x) => !x.done)) }) : null,
     );
   }
